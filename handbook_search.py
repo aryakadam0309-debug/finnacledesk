@@ -67,7 +67,39 @@ def search(question: str) -> List[dict]:
     with rule_id, title, text and source (from the passage's metadata), and score: how close it is,
     from 0 to 1, which is 1 minus the cosine distance Chroma returns.
     """
-    raise NotImplementedError("Module 2: fill in search()")
+    # Get the question embedding
+    embedding = embed_question(question)
+    
+    # Open the ChromaDB collection
+    collection = open_collection()
+    
+    # Query the collection for the closest passages
+    results = collection.query(
+        query_embeddings=[embedding],
+        n_results=TOP_K
+    )
+    
+    # Extract results (ChromaDB returns lists of lists)
+    metadatas = results['metadatas'][0]  # First query's metadata
+    distances = results['distances'][0]   # First query's distances
+    
+    # Build passage dicts with scores
+    passages = []
+    for i in range(len(metadatas)):
+        # Calculate score: 1 - distance, clamped to [0, 1]
+        score = max(0.0, min(1.0, 1.0 - distances[i]))
+        
+        # Build passage dict
+        passage = {
+            "rule_id": metadatas[i]["rule_id"],
+            "title": metadatas[i]["title"],
+            "text": metadatas[i]["text"],
+            "source": metadatas[i]["source"],
+            "score": score
+        }
+        passages.append(passage)
+    
+    return passages
 
 
 def found_rule_ids(reply: str, passages: List[dict]) -> List[str]:
@@ -76,4 +108,19 @@ def found_rule_ids(reply: str, passages: List[dict]) -> List[str]:
     A rule ID the search didn't find (for example a made-up FIN-099) is never in the list, so the desk
     never shows it as a source.
     """
-    raise NotImplementedError("Module 2: fill in found_rule_ids()")
+    # Find all rule IDs in the reply using the pattern
+    reply_ids = RULE_ID.findall(reply)
+    
+    # Build set of valid IDs from the search results
+    valid_ids = {p["rule_id"] for p in passages}
+    
+    # Keep only valid IDs, in first-appearance order, no duplicates
+    result = []
+    seen = set()
+    
+    for rule_id in reply_ids:
+        if rule_id in valid_ids and rule_id not in seen:
+            result.append(rule_id)
+            seen.add(rule_id)
+    
+    return result
