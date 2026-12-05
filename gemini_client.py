@@ -49,4 +49,47 @@ def call_gemini(message_text: str, system_instruction: str) -> dict:
       usage_metadata (prompt_token_count, candidates_token_count, total_token_count);
     - duration: the seconds the call took, including any retries.
     """
-    raise NotImplementedError("Module 1: fill in call_gemini()")
+    # Track total time including all retry attempts
+    start_time = time.time()
+    
+    # Inner function with retry logic - tries up to 3 times with exponential backoff
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=1, max=4))
+    def _make_call():
+        """Make the actual API call with retry decorator."""
+        client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=message_text,
+            config=types.GenerateContentConfig(system_instruction=system_instruction)
+        )
+        return response
+    
+    try:
+        # Call Gemini with retry logic
+        response = _make_call()
+        
+        # Calculate total duration including retries and waits
+        duration = time.time() - start_time
+        
+        # Extract reply text (empty string if None)
+        reply = response.text or ""
+        
+        # Extract token counts from API response - never estimate or invent these
+        usage = response.usage_metadata
+        usage_metadata = {
+            "input_tokens": usage.prompt_token_count,
+            "output_tokens": usage.candidates_token_count,
+            "total_tokens": usage.total_token_count
+        }
+        
+        return {
+            "reply": reply,
+            "usage_metadata": usage_metadata,
+            "duration": duration
+        }
+        
+    except Exception as e:
+        # All 3 attempts failed - calculate final duration and raise error
+        duration = time.time() - start_time
+        logger.error(f"Gemini call failed after 3 attempts (took {duration:.2f}s)")
+        raise GeminiAPIError("Failed to reach Gemini after 3 attempts")
