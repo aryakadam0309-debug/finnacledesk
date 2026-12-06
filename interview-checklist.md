@@ -35,11 +35,12 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1.
-2.
-3.
-4.
-5.
-6.
+1.: Module 3a adds one MCP tool  to the server it's a separate part because tools access private data and must enforce security rules the model cannot bypass.LangGraph with model_step (calls Gemini), tool_step (calls MCP tools), and routing edge that loops or stops after 4 calls.
+2.Ai's answers is right cause we provided it an handbook which it uses to give the answer of the question.The get_my_expense_claims tool accepts zero input parameters
+3.Guard blocks other employees' IDs with regex before AI call; routing stops after 4 calls.
+4.It will try for 3 times and then throw the error message.
+5.I/p data nd api keys,The asker's employee ID is read from ctx.request_context.meta which the desk's mcp_runtime.py injects into every MCP request, never from the message text that the AI model sees or processes.
+6.List of types.Content for conversation, list of dicts for tool_results, state dict tracks tokens/calls.
 7.
-8.
+8. I built the get_my_expense_claims tool guard.refusal_for() (regex for staff IDs) and agent.answer() (LangGraph agent); followed G.U.I.D.E. workflow.
+
