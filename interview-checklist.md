@@ -37,10 +37,13 @@ For each question, write two or three sentences in your own words, with one real
 
 1.: Module 3a adds one MCP tool  to the server it's a separate part because tools access private data and must enforce security rules the model cannot bypass.LangGraph with model_step (calls Gemini), tool_step (calls MCP tools), and routing edge that loops or stops after 4 calls.
 2.Ai's answers is right cause we provided it an handbook which it uses to give the answer of the question.The get_my_expense_claims tool accepts zero input parameters
-3.Guard blocks other employees' IDs with regex before AI call; routing stops after 4 calls.
+3.Guard blocks other employees' IDs with regex before AI call; routing stops after 4 calls.Claims that fail automatic checks wait for a human manager. Approval links cannot be forged (HMAC-SHA256 signature checked with hmac.compare_digest() in check_token()), and only the first click counts (atomic UPDATE WHERE status = 'manager_review' in record_decision() returns True only if row count is 1).
 4.It will try for 3 times and then throw the error message.
 5.I/p data nd api keys,The asker's employee ID is read from ctx.request_context.meta which the desk's mcp_runtime.py injects into every MCP request, never from the message text that the AI model sees or processes.
-6.List of types.Content for conversation, list of dicts for tool_results, state dict tracks tokens/calls.
+6.List of types.Content for conversation, list of dicts for tool_results, state dict tracks tokens/calls.HMAC-SHA256 for signatures (cryptographic hash that proves a token came from us and wasn't altered), and atomic UPDATE with guarded WHERE clause for "first click wins" (the row count tells whether this transaction changed a row, so two simultaneous clicks can't both succeed).
 7.
 8. I built the get_my_expense_claims tool guard.refusal_for() (regex for staff IDs) and agent.answer() (LangGraph agent); followed G.U.I.D.E. workflow.
+Built four functions in links.py (given stubs, I filled them in); everything else was given (approvals.py, approval_pages.py, 
+test_module5.py
+). Followed G.U.I.D.E. classroom workflow: wrote requirements with 4 FRs and 4 guardrails, execution plan (one file to change), code generation plan with checkboxes, implemented and tested, committed "Module 5: the manager decides". All work is in guide-docs/ and links.py.
 
